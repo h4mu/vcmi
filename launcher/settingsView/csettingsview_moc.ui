@@ -100,6 +100,16 @@
          </property>
         </widget>
        </item>
+       <item row="2" column="0">
+        <widget class="QLabel" name="labelStorageLocation">
+         <property name="text">
+          <string>Storage Location</string>
+         </property>
+        </widget>
+       </item>
+       <item row="2" column="1" colspan="5">
+        <widget class="QComboBox" name="comboBoxStorageLocation"/>
+       </item>
        <item row="18" column="1" colspan="3">
         <widget class="QToolButton" name="buttonVSync">
          <property name="sizePolicy">
