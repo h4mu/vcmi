@@ -54,6 +54,41 @@ public class NativeMethods
     }
 
     @SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
+    public static String[] availableStoragePaths()
+    {
+        final Context ctx = SDL.getContext();
+        return Storage.getAvailableStoragePaths(ctx);
+    }
+
+    @SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
+    public static String getStorageLabel(String path)
+    {
+        final Context ctx = SDL.getContext();
+        return Storage.getStorageLabel(ctx, path);
+    }
+
+    @SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
+    public static String selectedStoragePath()
+    {
+        final Context ctx = SDL.getContext();
+        String selected = Storage.getSelectedStoragePath(ctx);
+        if (selected == null) {
+            File root = ctx.getExternalFilesDir(null);
+            if (root != null) {
+                selected = root.getAbsolutePath();
+            }
+        }
+        return selected;
+    }
+
+    @SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
+    public static void setSelectedStoragePath(String path)
+    {
+        final Context ctx = SDL.getContext();
+        Storage.setSelectedStoragePath(ctx, path);
+    }
+
+    @SuppressWarnings(Const.JNI_METHOD_SUPPRESS)
     public static String nativePath()
     {
         final Context ctx = SDL.getContext();

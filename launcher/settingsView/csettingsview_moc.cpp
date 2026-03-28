@@ -203,6 +203,50 @@ void CSettingsView::loadSettings()
 #ifndef VCMI_ANDROID
 	ui->buttonHandleBackRightMouseButton->hide();
 	ui->labelHandleBackRightMouseButton->hide();
+	ui->labelStorageLocation->hide();
+	ui->comboBoxStorageLocation->hide();
+#else
+	{
+		CAndroidVMHelper envHelper;
+		auto env = envHelper.get();
+		auto cls = env->FindClass(CAndroidVMHelper::NATIVE_METHODS_DEFAULT_CLASS);
+		auto methodId = env->GetStaticMethodID(cls, "availableStoragePaths", "()[Ljava/lang/String;");
+		jobjectArray jpaths = static_cast<jobjectArray>(env->CallStaticObjectMethod(cls, methodId));
+		jsize size = env->GetArrayLength(jpaths);
+
+		auto labelMethodId = env->GetStaticMethodID(cls, "getStorageLabel", "(Ljava/lang/String;)Ljava/lang/String;");
+
+		for (jsize i = 0; i < size; i++)
+		{
+			jstring jpath = static_cast<jstring>(env->GetObjectArrayElement(jpaths, i));
+			const char * pathChars = env->GetStringUTFChars(jpath, nullptr);
+			QString pathStr = QString::fromUtf8(pathChars);
+
+			jstring jlabel = static_cast<jstring>(env->CallStaticObjectMethod(cls, labelMethodId, jpath));
+			const char * labelChars = env->GetStringUTFChars(jlabel, nullptr);
+			QString labelStr = QString::fromUtf8(labelChars);
+
+			ui->comboBoxStorageLocation->addItem(labelStr, pathStr);
+
+			env->ReleaseStringUTFChars(jpath, pathChars);
+			env->ReleaseStringUTFChars(jlabel, labelChars);
+			env->DeleteLocalRef(jpath);
+			env->DeleteLocalRef(jlabel);
+		}
+
+		auto selectedMethodId = env->GetStaticMethodID(cls, "selectedStoragePath", "()Ljava/lang/String;");
+		jstring jselected = static_cast<jstring>(env->CallStaticObjectMethod(cls, selectedMethodId));
+		if (jselected)
+		{
+			const char * selectedChars = env->GetStringUTFChars(jselected, nullptr);
+			QString selectedPath = QString::fromUtf8(selectedChars);
+			int index = ui->comboBoxStorageLocation->findData(selectedPath);
+			if (index != -1)
+				ui->comboBoxStorageLocation->setCurrentIndex(index);
+			env->ReleaseStringUTFChars(jselected, selectedChars);
+			env->DeleteLocalRef(jselected);
+		}
+	}
 #endif
 #ifndef VCMI_IOS
 	ui->labelIgnoreMuteSwitch->hide();
@@ -617,6 +661,24 @@ void CSettingsView::on_comboBoxLanguage_currentIndexChanged(int index)
 	node->String() = selectedLanguage.toStdString();
 
 	Helper::getMainWindow()->updateTranslation();
+}
+
+void CSettingsView::on_comboBoxStorageLocation_currentIndexChanged(int index)
+{
+#ifdef VCMI_ANDROID
+	QString selectedPath = ui->comboBoxStorageLocation->itemData(index).toString();
+
+	if (selectedPath.isEmpty())
+		return;
+
+	CAndroidVMHelper envHelper;
+	auto env = envHelper.get();
+	auto cls = env->FindClass(CAndroidVMHelper::NATIVE_METHODS_DEFAULT_CLASS);
+	auto methodId = env->GetStaticMethodID(cls, "setSelectedStoragePath", "(Ljava/lang/String;)V");
+	jstring jpath = env->NewStringUTF(selectedPath.toUtf8().constData());
+	env->CallStaticVoidMethod(cls, methodId, jpath);
+	env->DeleteLocalRef(jpath);
+#endif
 }
 
 void CSettingsView::changeEvent(QEvent *event)
